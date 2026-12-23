@@ -45,11 +45,15 @@ The plugin uses the tool `execute.before` hook to forward each `shell` command t
 
 ## Development
 
-This package uses [semantic-release](https://semantic-release.gitbook.io/) for automated releases. Commit messages should follow the [Conventional Commits](https://www.conventionalcommits.org/) format:
+This package uses [release-please](https://github.com/googleapis/release-please) for automated releases. Pull requests are squash-merged, and their title must follow the [Conventional Commits](https://www.conventionalcommits.org/) format:
 
 - `fix:` → patch release
 - `feat:` → minor release
 - `feat!:`, `fix!:` → major release
+
+Other types, such as `chore:` or `docs:`, do not trigger a release.
+
+release-please keeps a release pull request up to date with the next version and changelog. Merge it to create the GitHub release and publish to npm.
 
 ## License
 
