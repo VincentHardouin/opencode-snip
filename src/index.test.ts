@@ -4,9 +4,8 @@ import { SnipPlugin, rewrite, toolExecuteBefore, unquoteLauncher } from "./index
 // Same probe as the plugin startup: an old snip without `hook` skips these tests.
 const hasSnipHook = (await rewrite("git status")) !== undefined
 
-// snip quotes its launcher path; the plugin unquotes it on Windows when the
-// path needs no quotes. Accept either form so the suite passes everywhere.
-const SNIP_LAUNCHER = /(?:"[^"\r\n]*snip(?:\.exe)?"|[^\s"&|<>^()%!]*snip(?:\.exe)?)/
+// snip quotes its launcher path; the tool hook leaves it that way.
+const SNIP_LAUNCHER = /"[^"\r\n]*snip(?:\.exe)?"/
 const SNIP_RUN = new RegExp(`^${SNIP_LAUNCHER.source} run -- `)
 
 describe("toolExecuteBefore", () => {
@@ -83,39 +82,39 @@ describe("toolExecuteBefore", () => {
 
 describe("unquoteLauncher", () => {
   it("should unquote a launcher path without whitespace on Windows", () => {
-    expect(unquoteLauncher('"C:\\tools\\snip.exe" run -- git status', "win32")).toBe(
+    expect(unquoteLauncher('"C:\\tools\\snip.exe" run -- git status', "cmd.exe", "win32")).toBe(
       "C:\\tools\\snip.exe run -- git status",
     )
   })
 
   it("should keep the quotes when the path contains whitespace", () => {
     const command = '"C:\\Program Files\\snip.exe" run -- git status'
-    expect(unquoteLauncher(command, "win32")).toBe(command)
+    expect(unquoteLauncher(command, "cmd.exe", "win32")).toBe(command)
   })
 
   it("should keep the quotes when the path contains cmd metacharacters", () => {
     const command = '"C:\\tools&more\\snip.exe" run -- git status'
-    expect(unquoteLauncher(command, "win32")).toBe(command)
+    expect(unquoteLauncher(command, "cmd.exe", "win32")).toBe(command)
   })
 
   it("should unquote every segment of a compound command", () => {
     const command = '"/usr/local/bin/snip" run -- git status && "/usr/local/bin/snip" run -- git log'
-    expect(unquoteLauncher(command, "win32")).toBe(
+    expect(unquoteLauncher(command, "cmd.exe", "win32")).toBe(
       "/usr/local/bin/snip run -- git status && /usr/local/bin/snip run -- git log",
     )
   })
 
   it("should leave argument text untouched", () => {
     const command = `git log --grep='"release" run -- tests'`
-    expect(unquoteLauncher(command, "win32")).toBe(command)
+    expect(unquoteLauncher(command, "cmd.exe", "win32")).toBe(command)
   })
 
   it("should not rewrite anything outside Windows", () => {
     const command = '"/home/me/tools(1)/snip" run -- git status'
-    expect(unquoteLauncher(command, "linux")).toBe(command)
+    expect(unquoteLauncher(command, "cmd.exe", "linux")).toBe(command)
   })
 
   it("should leave commands that are not snip wrappers untouched", () => {
-    expect(unquoteLauncher('echo "hello world"', "win32")).toBe('echo "hello world"')
+    expect(unquoteLauncher('echo "hello world"', "cmd.exe", "win32")).toBe('echo "hello world"')
   })
 })
