@@ -136,6 +136,11 @@ describe("unquoteLauncher", () => {
     )
   })
 
+  it("should not take the end of a PowerShell block comment for a line comment", () => {
+    const command = '<# note #>; "C:\\tools\\snip.exe" run -- git status'
+    expect(unquoteLauncher(command, "pwsh.exe", "win32")).toBe("<# note #>; C:\\tools\\snip.exe run -- git status")
+  })
+
   it("should not rewrite anything outside Windows", () => {
     const command = '"/home/me/tools(1)/snip" run -- git status'
     expect(unquoteLauncher(command, "cmd.exe", "linux")).toBe(command)

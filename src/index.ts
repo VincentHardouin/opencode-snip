@@ -15,7 +15,7 @@ import { Plugin } from "@opencode/plugin"
 const UNQUOTING_SHELLS = new Set(["cmd", "powershell", "pwsh"])
 const LAUNCHER = /(^|&&|\|\||[|;])(\s*)"([^"\r\n]*snip[^"\\/\r\n]*)"(?=\s+run --\s)/.source
 const CMD_PATTERN = new RegExp(`${LAUNCHER}|"[^"]*"`, "gi")
-const POWERSHELL_PATTERN = new RegExp(`${LAUNCHER}|(?<![^\\s;|&()])#.*|"(?:\`[\\s\\S]|[^"\`])*"|'[^']*'`, "gi")
+const POWERSHELL_PATTERN = new RegExp(`${LAUNCHER}|(?<![^\\s;|&()])#(?!>).*|"(?:\`[\\s\\S]|[^"\`])*"|'[^']*'`, "gi")
 const NEEDS_QUOTES = /[\s&|<>^()%!]/
 
 export function unquoteLauncher(command: string, shell: string, platform: NodeJS.Platform = process.platform): string {
