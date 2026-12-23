@@ -1,4 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:base"]
+  "extends": ["config:base"],
+  "semanticCommits": "enabled",
+  "packageRules": [
+    {
+      "description": "release-please only releases fix and feat commits, and package updates must be released",
+      "matchManagers": ["npm"],
+      "semanticCommitType": "fix"
+    }
+  ]
 }
