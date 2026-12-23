@@ -114,6 +114,7 @@ describe("unquoteLauncher", () => {
     ["powershell.exe", `Write-Output "example | 'x'; " 'a && "C:\\tools\\snip.exe" run -- git status'`],
     ["cmd.exe", `echo "example && "C:\\tools\\snip.exe" run -- git status`.concat('"')],
     ["pwsh.exe", 'echo "a `"b; "C:\\tools\\snip.exe" run -- git status"'],
+    ["pwsh.exe", `echo a#'b; "C:\\tools\\snip.exe" run -- git status'`],
   ])("should leave separators inside quoted arguments alone for %s", (shell, command) => {
     expect(unquoteLauncher(command, shell, "win32")).toBe(command)
   })
@@ -125,6 +126,13 @@ describe("unquoteLauncher", () => {
   ])("should still unquote after quoted text for %s", (shell, prefix) => {
     expect(unquoteLauncher(`${prefix}"C:\\tools\\snip.exe" run -- git status`, shell, "win32")).toBe(
       `${prefix}C:\\tools\\snip.exe run -- git status`,
+    )
+  })
+
+  it("should not take an apostrophe in a PowerShell comment for a quote", () => {
+    const command = `# don't\ngit status; "C:\\tools\\snip.exe" run -- git log --format='%h'`
+    expect(unquoteLauncher(command, "pwsh.exe", "win32")).toBe(
+      `# don't\ngit status; C:\\tools\\snip.exe run -- git log --format='%h'`,
     )
   })
 

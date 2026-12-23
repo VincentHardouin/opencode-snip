@@ -10,11 +10,12 @@ import { Plugin } from "@opencode/plugin"
 // keeps them: bash and zsh drop the backslashes of an unquoted path. Only
 // launchers at the start of a command segment are rewritten: argument text must
 // stay untouched, so quoted arguments are matched and returned as they are, to
-// hide the separators inside them. `'` quotes only in PowerShell.
+// hide the separators inside them. `'` quotes only in PowerShell, where line
+// comments are matched too, so that an apostrophe in one opens no string.
 const UNQUOTING_SHELLS = new Set(["cmd", "powershell", "pwsh"])
 const LAUNCHER = /(^|&&|\|\||[|;])(\s*)"([^"\r\n]*snip[^"\\/\r\n]*)"(?=\s+run --\s)/.source
 const CMD_PATTERN = new RegExp(`${LAUNCHER}|"[^"]*"`, "gi")
-const POWERSHELL_PATTERN = new RegExp(`${LAUNCHER}|"(?:\`[\\s\\S]|[^"\`])*"|'[^']*'`, "gi")
+const POWERSHELL_PATTERN = new RegExp(`${LAUNCHER}|(?<![^\\s;|&()])#.*|"(?:\`[\\s\\S]|[^"\`])*"|'[^']*'`, "gi")
 const NEEDS_QUOTES = /[\s&|<>^()%!]/
 
 export function unquoteLauncher(command: string, shell: string, platform: NodeJS.Platform = process.platform): string {
