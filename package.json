@@ -1,6 +1,6 @@
 {
   "name": "opencode-snip",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "OpenCode plugin that prefixes shell commands with snip to reduce LLM token consumption",
   "type": "module",
   "exports": {
