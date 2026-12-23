@@ -9,15 +9,20 @@ import { Plugin } from "@opencode/plugin"
 // the quotes gone, as it won't run a quoted path without `&`. Every other shell
 // keeps them: bash and zsh drop the backslashes of an unquoted path. Only
 // launchers at the start of a command segment are rewritten: argument text must
-// stay untouched.
+// stay untouched, so quoted arguments are matched and returned as they are, to
+// hide the separators inside them. `'` quotes only in PowerShell.
 const UNQUOTING_SHELLS = new Set(["cmd", "powershell", "pwsh"])
-const QUOTED_LAUNCHER = /(^|&&|\|\||[|;])(\s*)"([^"\r\n]*snip[^"\\/\r\n]*)"(?=\s+run --\s)/gi
+const LAUNCHER = /(^|&&|\|\||[|;])(\s*)"([^"\r\n]*snip[^"\\/\r\n]*)"(?=\s+run --\s)/.source
+const CMD_PATTERN = new RegExp(`${LAUNCHER}|"[^"]*"`, "gi")
+const POWERSHELL_PATTERN = new RegExp(`${LAUNCHER}|"(?:\`[\\s\\S]|[^"\`])*"|'[^']*'`, "gi")
 const NEEDS_QUOTES = /[\s&|<>^()%!]/
 
 export function unquoteLauncher(command: string, shell: string, platform: NodeJS.Platform = process.platform): string {
-  if (platform !== "win32" || !UNQUOTING_SHELLS.has(win32.parse(shell).name.toLowerCase())) return command
-  return command.replace(QUOTED_LAUNCHER, (match, separator: string, space: string, launcher: string) =>
-    NEEDS_QUOTES.test(launcher) ? match : `${separator}${space}${launcher}`,
+  const name = win32.parse(shell).name.toLowerCase()
+  if (platform !== "win32" || !UNQUOTING_SHELLS.has(name)) return command
+  const pattern = name === "cmd" ? CMD_PATTERN : POWERSHELL_PATTERN
+  return command.replace(pattern, (match, separator: string, space: string, launcher?: string) =>
+    !launcher || NEEDS_QUOTES.test(launcher) ? match : `${separator}${space}${launcher}`,
   )
 }
 

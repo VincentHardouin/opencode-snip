@@ -109,6 +109,25 @@ describe("unquoteLauncher", () => {
     expect(unquoteLauncher(command, "cmd.exe", "win32")).toBe(command)
   })
 
+  it.each([
+    ["pwsh.exe", `Write-Output 'example; "C:\\tools\\snip.exe" run -- git status'`],
+    ["powershell.exe", `Write-Output "example | 'x'; " 'a && "C:\\tools\\snip.exe" run -- git status'`],
+    ["cmd.exe", `echo "example && "C:\\tools\\snip.exe" run -- git status`.concat('"')],
+    ["pwsh.exe", 'echo "a `"b; "C:\\tools\\snip.exe" run -- git status"'],
+  ])("should leave separators inside quoted arguments alone for %s", (shell, command) => {
+    expect(unquoteLauncher(command, shell, "win32")).toBe(command)
+  })
+
+  it.each([
+    ["pwsh.exe", `echo 'a;b'; `],
+    ["pwsh.exe", 'echo "a`""; '],
+    ["cmd.exe", "echo don't && "],
+  ])("should still unquote after quoted text for %s", (shell, prefix) => {
+    expect(unquoteLauncher(`${prefix}"C:\\tools\\snip.exe" run -- git status`, shell, "win32")).toBe(
+      `${prefix}C:\\tools\\snip.exe run -- git status`,
+    )
+  })
+
   it("should not rewrite anything outside Windows", () => {
     const command = '"/home/me/tools(1)/snip" run -- git status'
     expect(unquoteLauncher(command, "cmd.exe", "linux")).toBe(command)
