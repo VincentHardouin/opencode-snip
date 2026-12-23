@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
-import { SnipPlugin, rewrite, toolExecuteBefore, unquoteLauncher } from "./index"
+import { SnipPlugin, rewrite, shellCreateBefore, toolExecuteBefore, unquoteLauncher } from "./index"
 
 // Same probe as the plugin startup: an old snip without `hook` skips these tests.
 const hasSnipHook = (await rewrite("git status")) !== undefined
@@ -114,7 +114,58 @@ describe("unquoteLauncher", () => {
     expect(unquoteLauncher(command, "cmd.exe", "linux")).toBe(command)
   })
 
+  it.each([
+    "C:\\Program Files\\Git\\bin\\bash.exe",
+    "C:/Program Files/Git/usr/bin/zsh.exe",
+    "/usr/bin/sh",
+  ])("should keep the quotes for %s", (shell) => {
+    const command = '"C:\\Users\\me\\go\\bin\\snip.exe" run -- git status'
+    expect(unquoteLauncher(command, shell, "win32")).toBe(command)
+  })
+
+  it.each([
+    "C:\\Windows\\system32\\CMD.EXE",
+    "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+    "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  ])("should unquote for %s", (shell) => {
+    expect(unquoteLauncher('"C:\\tools\\snip.exe" run -- git status', shell, "win32")).toBe(
+      "C:\\tools\\snip.exe run -- git status",
+    )
+  })
+
+  it("should unquote a versioned snip binary", () => {
+    expect(unquoteLauncher('"C:\\tools\\snip-0.27.0.exe" run -- git status', "cmd.exe", "win32")).toBe(
+      "C:\\tools\\snip-0.27.0.exe run -- git status",
+    )
+  })
+
+  it("should leave another program's quoted launcher untouched", () => {
+    const command = '"C:\\tools\\uv.exe" run -- pytest'
+    expect(unquoteLauncher(command, "cmd.exe", "win32")).toBe(command)
+  })
+
   it("should leave commands that are not snip wrappers untouched", () => {
     expect(unquoteLauncher('echo "hello world"', "cmd.exe", "win32")).toBe('echo "hello world"')
+  })
+})
+
+describe("shellCreateBefore", () => {
+  const platform = process.platform
+
+  beforeEach(() => {
+    Object.defineProperty(process, "platform", { value: "win32" })
+  })
+
+  afterEach(() => {
+    Object.defineProperty(process, "platform", { value: platform })
+  })
+
+  it.each([
+    ["bash.exe", '"C:\\tools\\snip.exe" run -- git status'],
+    ["cmd.exe", "C:\\tools\\snip.exe run -- git status"],
+  ])("should rewrite the command for %s", (shell, expected) => {
+    const event = { command: '"C:\\tools\\snip.exe" run -- git status', shell }
+    shellCreateBefore(event)
+    expect(event.command).toBe(expected)
   })
 })
