@@ -51,7 +51,7 @@ This package uses [release-please](https://github.com/googleapis/release-please)
 - `feat:` → minor release
 - `feat!:`, `fix!:` → major release
 
-Other types, such as `chore:` or `docs:`, do not trigger a release.
+npm package updates use `fix(deps):`, so they trigger a patch release. Other types, such as `chore:` or `docs:`, do not trigger a release.
 
 release-please keeps a release pull request up to date with the next version and changelog. Merge it to create the GitHub release and publish to npm.
 
